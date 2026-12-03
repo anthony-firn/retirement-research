@@ -36,3 +36,6 @@ mobile/android/
 *.mobileprovision
 deploy/public-site/
 deploy/evolvetech-public-site.zip
+
+# BLS category CPI cache for printer/personal_inflation.py (rebuilt by its fetch command)
+lab/cpi/
