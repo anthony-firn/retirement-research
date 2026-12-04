@@ -64,10 +64,24 @@ def quarterly_levels(changes_bp):
     return out
 
 
+def portfolio_returns(frontier, name):
+    """Monthly-rebalanced returns of a lineup portfolio from the lab export's fund returns: {first, r}."""
+    alloc = next(p for p in frontier["portfolios"] if p["name"] == name)["alloc"]
+    total = sum(alloc.values())
+    funds = [frontier["funds"][t] for t in alloc]
+    first = max(f["first"] for f in funds)
+    last = min(add_months(f["first"], len(f["r"]) - 1) for f in funds)
+    r = []
+    for k in range(month_index(first, last) + 1):
+        m = add_months(first, k)
+        r.append(sum(alloc[t] / total * f["r"][month_index(f["first"], m)] for t, f in zip(alloc, funds)))
+    return dict(first=first, r=r)
+
+
 def series(housing, frontier, place, portfolio):
     """Monthly arrays on the months shared by the place, CPI-U, the portfolio and the mortgage survey:
     months, home and rent levels, CPI-U levels, ret[k] = portfolio return from month k to k + 1, mortgage rate (%)."""
-    port = next(p for p in frontier["portfolios"] if p["name"] == portfolio)
+    port = portfolio_returns(frontier, portfolio)
     cpi_first = frontier["categories_first_change"]
     cpi_change = frontier["categories"]["everything"]["change"]
     port_last = add_months(port["first"], len(port["r"]) - 1)
