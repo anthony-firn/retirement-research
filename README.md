@@ -1,5 +1,8 @@
 # Retirement Research
 
+Retirement Research compares retirement withdrawal strategies by spendable income after tax and by how often they fail.
+Try it in the browser: [Retirement Income Explorer](https://www.evolvetech.dev/play/retirement/).
+
 Open tools and evidence for preparing for retirement and turning savings into spendable income.
 One web interface serves desktop, installable web apps, iOS and Android native shells, with one shared Python research engine.
 
@@ -16,7 +19,8 @@ Third-party software and market data have [separate rights and notices](THIRD_PA
 
 The app's Research link opens the public library, cached for offline reading after browser installation and bundled in native builds.
 Calculations and tracker actions require the Python server. Native packaging is implemented; signed store releases are still pending.
-The current backend belongs to one household and must not share its private tracker directory between unrelated users.
+Each server keeps one household's trackers behind one access key, so do not share a server between unrelated users
+([architecture](docs/ARCHITECTURE.md)).
 
 ## Development
 
@@ -35,7 +39,7 @@ node --test mobile/build.test.mjs
 
 A fresh checkout needs the generated datasets checked by the snapshot tool; follow [the dependency chain](docs/research/DATA.md).
 Installing packages alone does not supply those inputs. Remote availability and redistribution rights remain limitations.
-The current local installation already has them. Native tooling requires Node 22+.
+Native tooling requires Node 22+.
 
 For an isolated small experiment:
 
