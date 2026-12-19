@@ -6,8 +6,9 @@ Each month, from the purchase:
     (the market value, or where assessments are capped a base that grows by at most `cap` a year and never exceeds the
     market value), insurance and upkeep as shares of the home's value, and HOA dues that follow CPI-U;
   * the renter pays rent that follows the place's rent index, and invested what the buyer paid up front;
-  * whoever spends less that month invests the difference, so both spend the same; investments earn the chosen portfolio's
-    return less a yearly tax cost;
+  * whoever spends less that month invests the difference, so both spend the same; investments earn the chosen investment's
+    return less a yearly tax cost: 3-month Treasury bills, a 10-year Treasury bond modeled from yields (both from the
+    Federal Reserve's H.15 history), or a steady real return the user picks (an assumption, not history);
   * when the going mortgage rate falls a full point below the loan's, the buyer refinances the balance for the rest of the
     term, adding 1% of it in costs to the loan;
   * at the end of each year the buyer's wealth is the home's value after selling costs, less the loan balance, plus
@@ -15,11 +16,11 @@ Each month, from the purchase:
 
 Two ways to run it:
   from_today  today's price, rent and mortgage rate run through every historical window of the place's real (after CPI-U)
-              home-price and rent changes and the portfolio's real returns, plus an assumed inflation rate; the going
+              home-price and rent changes and the investment's real returns, plus an assumed inflation rate; the going
               mortgage rate moves in proportion to the window's. The result is the share of windows in which the buyer
               ends ahead, by years stayed.
   history     one actual purchase month: that month's price and rent (today's scaled back by the place's indexes) and that
-              month's mortgage rate, then what actually happened.
+              month's modeled mortgage rate (10-year Treasury yield plus a fixed spread), then what actually happened.
 Money is in today's dollars.
 
 Inputs are the website's two data files (housing.py export, deflator_study.py export-site), so the browser and this
@@ -33,7 +34,10 @@ import json
 from pathlib import Path
 
 DEFAULTS = dict(down=0.20, closing=0.03, selling=0.06, insurance=0.005, upkeep=0.01, hoa=0.0, pmi=0.005, term=30,
-                drag=0.005, inflation=None, portfolio="60/40 stocks and Treasuries", refi=True)
+                drag=0.005, inflation=None, portfolio="10-year Treasuries", real=0.04, refi=True)
+# Where the renter's savings go: the H.15-based histories in the housing data, or STEADY (o["real"] a year after CPI-U).
+INVEST = {"T-bills": "bills", "10-year Treasuries": "bonds"}
+STEADY = "Steady return"
 REFI_GAP, REFI_COST = 0.01, 0.01
 MAX_YEARS = 30
 
@@ -64,15 +68,18 @@ def quarterly_levels(changes_bp):
     return out
 
 
-def series(housing, frontier, place, portfolio):
-    """Monthly arrays on the months shared by the place, CPI-U, the portfolio and the mortgage survey:
-    months, home and rent levels, CPI-U levels, ret[k] = portfolio return from month k to k + 1, mortgage rate (%)."""
-    port = next(p for p in frontier["portfolios"] if p["name"] == portfolio)
+def series(housing, frontier, place, portfolio, real=DEFAULTS["real"]):
+    """Monthly arrays on the months shared by the place, CPI-U, the investment and the mortgage-rate history:
+    months, home and rent levels, CPI-U levels, ret[k] = investment return from month k to k + 1, mortgage rate (%).
+    portfolio is a key of INVEST or STEADY (then ret earns `real` a year above CPI-U)."""
+    inv = housing["invest"]
+    port = dict(first=inv["first"], r=inv["bills"] if portfolio == STEADY else inv[INVEST[portfolio]])
     cpi_first = frontier["categories_first_change"]
     cpi_change = frontier["categories"]["everything"]["change"]
     port_last = add_months(port["first"], len(port["r"]) - 1)
+    rate_last = add_months(housing["mortgage"]["first"], len(housing["mortgage"]["rate"]) - 1)
     first = max(place["first"], add_months(port["first"], -1), housing["mortgage"]["first"], add_months(cpi_first, -1))
-    last = min(housing["last"], port_last, add_months(cpi_first, len(cpi_change) - 1))
+    last = min(housing["last"], port_last, rate_last, add_months(cpi_first, len(cpi_change) - 1))
     n = month_index(first, last)
     off = month_index(place["first"], first)
     home = quarterly_levels(place["home"])[off: off + n + 1]
@@ -81,8 +88,9 @@ def series(housing, frontier, place, portfolio):
     cpi, ret = [1.0], []
     for k in range(n):
         m = add_months(first, k + 1)
-        cpi.append(cpi[-1] * (1 + cpi_change[month_index(cpi_first, m)]))
-        ret.append(port["r"][month_index(port["first"], m)])
+        step = 1 + cpi_change[month_index(cpi_first, m)]
+        cpi.append(cpi[-1] * step)
+        ret.append((1 + real) ** (1 / 12) * step - 1 if portfolio == STEADY else port["r"][month_index(port["first"], m)])
     rate = [housing["mortgage"]["rate"][month_index(housing["mortgage"]["first"], add_months(first, k))] for k in range(n + 1)]
     return dict(first=first, last=last, home=home, rent=rent, cpi=cpi, ret=ret, rate=rate)
 
@@ -229,7 +237,7 @@ def report(hpath, fpath, text):
         if text.lower() not in place["name"].lower():
             continue
         o = options(housing, place)
-        s = series(housing, frontier, place, o["portfolio"])
+        s = series(housing, frontier, place, o["portfolio"], o["real"])
         now, hist = price_to_rent(place["price"], place["rent"], s)
         costs = first_month(o, place["price"], place["rent"], o["rate"])
         print(f"{place['name']}: price ${place['price']:,} rent ${place['rent']:,} tax {place['tax']:.2%}; price-to-rent "
@@ -251,7 +259,7 @@ def fixture(hpath, fpath, out):
     for pid in FIXTURE_PLACES:
         place = by_id[pid]
         o = options(housing, place, down=0.1, hoa=150.0)
-        s = series(housing, frontier, place, o["portfolio"])
+        s = series(housing, frontier, place, o["portfolio"], o["real"])
         now, hist = price_to_rent(place["price"], place["rent"], s)
         start = month_index(s["first"], "1990-01")
         result["places"][pid] = dict(
@@ -262,9 +270,12 @@ def fixture(hpath, fpath, out):
             history=history(o, place["price"], place["rent"], s, start),
             odds=odds(place, s, dict(o, down=0.2), 10))
         if pid == "US":
-            cash = series(housing, frontier, place, "T-bills (cash)")
-            result["places"][pid]["from_today_cash"] = from_today(dict(o, portfolio="T-bills (cash)"), place["price"],
+            cash = series(housing, frontier, place, "T-bills")
+            result["places"][pid]["from_today_cash"] = from_today(dict(o, portfolio="T-bills"), place["price"],
                                                                   place["rent"], cash)
+            steady = series(housing, frontier, place, STEADY, 0.03)
+            result["places"][pid]["from_today_steady"] = from_today(dict(o, portfolio=STEADY, real=0.03), place["price"],
+                                                                    place["rent"], steady)
     Path(out).write_text(json.dumps(result, indent=1))
     print("wrote", out)
 

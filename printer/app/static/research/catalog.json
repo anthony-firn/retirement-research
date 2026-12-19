@@ -200,12 +200,6 @@
       "review": "legacy-record; publication review required"
     },
     {
-      "path": "lab/hist_long.json",
-      "bytes": 32264890,
-      "sha256": "963f986eb89075f6f3d69cdf1448b62bd2d8eeeecb19e5e7e908dbc38e7efbd4",
-      "review": "legacy-record; publication review required"
-    },
-    {
       "path": "lab/lineup_candidates.json",
       "bytes": 82123,
       "sha256": "a80ff816cce2d0ae690ca0d6fa095e219719f3d4fadca3793c338683e9530a39",
@@ -1973,12 +1967,6 @@
       "path": "results/tax_rebalance.log",
       "bytes": 2773,
       "sha256": "934c29b6038a641759183e3cdc7939641f155d106fd9ef71b6dfa6dad0a5f6e9",
-      "review": "legacy-record; publication review required"
-    },
-    {
-      "path": "results/testfol_mp21.json",
-      "bytes": 19809468,
-      "sha256": "900ce2e1d9dbe61bfd3e06c542ef870246beb70fe8c79589f1ede9788c0db943",
       "review": "legacy-record; publication review required"
     },
     {

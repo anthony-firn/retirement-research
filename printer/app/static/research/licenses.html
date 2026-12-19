@@ -23,12 +23,16 @@
 <td>Their respective upstream licenses apply; use package metadata and a release dependency inventory</td>
 </tr>
 <tr>
-<td>testfol.io caches, derived series and other market histories</td>
-<td>Rights are not established by their presence in Git; review provider terms before redistribution</td>
+<td>testfol.io histories and backtest results</td>
+<td>Not redistributable (see below). The raw caches <code>lab/hist_long.json</code> and <code>results/testfol_mp21.json</code> are gitignored and were removed from the tree in December 2026; build them locally for personal research</td>
 </tr>
 <tr>
 <td>Yahoo, French, FRED, index and other sourced inputs</td>
-<td>Track rights per dataset/provider; code licensing does not grant data rights</td>
+<td>Track rights per dataset/provider; code licensing does not grant data rights. Yahoo Finance and the Ken French Data Library forbid redistribution (see below)</td>
+</tr>
+<tr>
+<td>US government data used by the website exports (<code>printer/housing.py</code>, <code>printer/deflator_study.py</code>)</td>
+<td>Public domain; cite the agency (see below)</td>
 </tr>
 <tr>
 <td>App icon PNGs</td>
@@ -39,4 +43,33 @@
 <p>The native package copies the uPlot notice alongside its chart library. It bundles the reviewed public documentation allowlist,
 not raw market datasets, personal conversations, <code>private/</code>, or Python-side historical caches.
 The backend's data use and any public delivery of numerical datasets still need a provider-by-provider rights review.</p>
+<h2>Data terms, checked 2026-12-19</h2>
+<p><strong>testfol.io</strong> (<a href="https://testfol.io/terms">Terms of Service</a>): &quot;Information and outputs generated through the Site are provided
+for personal or internal business research use only. You may not: redistribute, resell, sublicense, or commercially exploit Site
+data, provide Site outputs as part of another product or service, use Site data to create competing databases or analytics
+platforms. Exported data may only be used for personal research unless otherwise permitted by us in writing.&quot; Its histories and
+the series built from them are therefore not committed or exported for the website. Results files from before December 2026 still
+quote summary figures from testfol.io backtests (CAGR, drawdown, Sharpe); whether those may stay public is an open question.</p>
+<p><strong>Freddie Mac PMMS</strong>: the website's rent-or-buy planner no longer uses it. Freddie Mac's <a href="https://www.freddiemac.com/terms">terms</a>
+say &quot;You may not redistribute Data, publish Data ... without a separate written agreement or license from Freddie Mac&quot; and forbid
+automated retrieval without written authorization; its PMMS documents say &quot;Alteration of this document or its content is strictly
+prohibited&quot;. The planner's monthly averages fetched by script did not clearly fit the narrow website licence for automatically updated
+data in its <a href="https://www.freddiemac.com/terms/linking">content policy</a>.</p>
+<p><strong>Federal Reserve Board, H.15</strong> (Treasury bill, constant-maturity and inflation-indexed yields; &quot;Source: U.S. Treasury&quot;), used for
+the planner's interest rates, investments and expected inflation (<a href="https://www.federalreserve.gov/disclaimer.htm">policy</a>):
+&quot;Unless otherwise indicated, information on Board's website is in the public domain and may be copied and distributed without
+permission. Please cite to the Board as the source of the information.&quot;</p>
+<p><strong>FHFA</strong> (House Price Index; Monthly Interest Rate Survey, used only to set the mortgage-rate spread)
+(<a href="https://www.fhfa.gov/about/fhfa-policies/website-privacy-policy">policy</a>): &quot;Generally, information and materials produced by
+Federal agencies, including FHFA, are in the public domain and may be copied and distributed without permission.&quot; and &quot;All
+services that use data developed by FHFA must prominently display the following notice with the application: 'This product uses
+FHFA data but is neither endorsed nor certified by FHFA.'&quot;</p>
+<p><strong>BLS</strong> (CPI) (<a href="https://www.bls.gov/opub/copyright-information.htm">copyright information</a>): its material &quot;is in the public
+domain&quot;; &quot;You are free to use our public domain material without specific permission, although we do ask that you cite the Bureau
+of Labor Statistics as the source.&quot; Some BLS series are fetched through FRED, whose <a href="https://fred.stlouisfed.org/legal/">terms</a>
+restrict storing and redistributing &quot;FRED Content&quot;; fetching them from BLS directly is the cleaner route.</p>
+<p><strong>Census ACS</strong> (summary files): public data; the Census API metadata licenses the ACS tables under CC0.</p>
+<p><strong>Not redistributable</strong>: Ken French Data Library (&quot;We do not allow redistribution of the data in any form, including in software
+that is distributed.&quot;); Yahoo Finance (&quot;You must not redistribute information displayed on or provided by Yahoo Finance.&quot;).
+Robert Shiller's data page states no licence.</p>
 </article></main></body></html>

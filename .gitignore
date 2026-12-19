@@ -22,6 +22,11 @@ lab/clean_1972.json
 # caches
 printer/signals_cache.npy
 
+# testfol.io data and backtest responses: its terms allow them for personal research only, so they stay local and are
+# never committed or published (lab/hist_long.json is rebuilt by lab/fetch_long.py and the other fetch scripts).
+lab/hist_long.json
+results/testfol_mp21.json
+
 # personal inputs, notes and outputs (household facts) - never commit
 private/
 

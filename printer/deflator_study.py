@@ -1,11 +1,12 @@
 """Does it matter whose inflation we measure? Real results of a portfolio lineup deflated by CPI-U and by personal budgets.
 
-Portfolios are rebalanced monthly from month-end values in lab/hist_long.json (testfol SIM histories, already public in the
-research repository). DBMF starts in 2000; before that it follows 0.6 x KMLM + 0.4 x T-bills, the same fallback the
-store-of-value research used. Expense ratios that the SIM series remove are charged back.
+Portfolios are rebalanced monthly from month-end values in lab/hist_long.json, a local cache of testfol.io SIM histories.
+testfol.io's terms allow its data and outputs for personal research only, so that cache is gitignored and nothing built from
+it is exported for the website. DBMF starts in 2000; before that it follows 0.6 x KMLM + 0.4 x T-bills, the same fallback
+the store-of-value research used. Expense ratios that the SIM series remove are charged back.
 
   python3 printer/deflator_study.py compare BUDGET.json [BUDGET2.json ...] [--start 1988-01] [--regional] [--out OUT.json]
-  python3 printer/deflator_study.py export-site OUT.json    # public lineup returns + CPI categories for evolvetech.dev
+  python3 printer/deflator_study.py export-site OUT.json    # BLS CPI categories for evolvetech.dev (no portfolio data)
 
 Results are before tax. Taxes are levied on nominal dollars, which do not depend on the deflator, so the difference between
 deflators carries over to after-tax results.
@@ -148,27 +149,20 @@ def pareto(points):
 
 
 def export_site(path):
+    """The website's inflation lab data: BLS CPI category changes only (US government data). Portfolio or fund returns must
+    not be added here: they come from testfol.io, whose terms do not allow republishing them."""
     months, levels = pi.categories(False)
-    port = lineup_returns(last=months[-1])
     data = dict(
         built=dt.date.today().isoformat(), first=months[0], last=months[-1],
         categories={k: dict(label=pi.CATALOG[k][0], series=pi.CATALOG[k][1],
                             change=[round(float(levels[k][i] / levels[k][i - 1] - 1), 6) for i in range(1, len(months))])
                     for k in pi.CATALOG},
-        portfolios=[dict(name=n, group=p["group"], alloc={t.removesuffix("SIM"): v for t, v in p["alloc"].items()},
-                         first=p["months"][0], r=[round(float(x), 6) for x in p["r"]], reconstructed_before=p["reconstructed_before"])
-                    for n, p in port.items()],
         notes=["Category changes: BLS CPI-U, US city average, not seasonally adjusted (via FRED and the BLS public API). Detailed "
                "series start later than their parents; earlier months follow the parent. Quarterly 1950s-60s data and the "
-               "missing October 2025 are interpolated geometrically.",
-               "Portfolio returns: monthly rebalanced, from testfol.io SIM histories published in the retirement-research "
-               "repository (lab/hist_long.json). DBMF before 2000 is reconstructed as 0.6 x KMLM + 0.4 x T-bills. Before tax."])
-    for p in data["portfolios"]:
-        assert len(p["r"]) == len([m for m in port[p["name"]]["months"]])
+               "missing October 2025 are interpolated geometrically."])
     data["categories_first_change"] = months[1]
     Path(path).write_text(json.dumps(data, separators=(",", ":")))
-    print(f"wrote {path}: {len(data['portfolios'])} portfolios, {len(pi.CATALOG)} categories, {months[1]}..{months[-1]}, "
-          f"{Path(path).stat().st_size / 1e3:.0f} kB")
+    print(f"wrote {path}: {len(pi.CATALOG)} categories, {months[1]}..{months[-1]}, {Path(path).stat().st_size / 1e3:.0f} kB")
 
 
 FIXTURE_BUDGET = {"lines": [   # synthetic: exercises every line kind; not anyone's budget
@@ -178,20 +172,12 @@ FIXTURE_BUDGET = {"lines": [   # synthetic: exercises every line kind; not anyon
 
 
 def fixture(path):
-    """Expected values for tools/test_retirement_lab.mjs in the website repository."""
+    """Expected values for tools/test_retirement_lab.mjs in the website repository (personal index only: no portfolio data)."""
     months, levels = pi.categories(False)
     base, n = "1989-12", 240
     _, idx, _ = pi.index(FIXTURE_BUDGET, months, levels, base, months[months.index(base) + n])
-    port = lineup_returns(last=months[-1])
     out = dict(budget=FIXTURE_BUDGET, base=base, n=n, index={k: float(idx[k]) for k in (0, 1, 12, 59, 60, 61, 120, 240)},
-               rate=pi.annual_rate(idx), metrics={})
-    for name in ("US stocks", "F3"):
-        p = port[name]
-        sel = [i for i, m in enumerate(p["months"]) if m >= "1988-02"]
-        first = prev_month(p["months"][sel[0]])
-        for label, b in (("cpi", pi.cpi_budget()), ("fixture", FIXTURE_BUDGET)):
-            _, d, _ = pi.index(b, months, levels, first, p["months"][sel[-1]])
-            out["metrics"][f"{name}|{label}"] = dict(start="1988-02", end=p["months"][sel[-1]], **metrics(p["r"][sel], d))
+               rate=pi.annual_rate(idx))
     Path(path).write_text(json.dumps(out, indent=1))
     print("wrote", path)
 

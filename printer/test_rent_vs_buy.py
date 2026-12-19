@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import housing  # noqa: E402
 import rent_vs_buy as rvb  # noqa: E402
 
 P, R = 100_000.0, 1_000.0
@@ -94,6 +95,51 @@ class Engine(unittest.TestCase):
         self.assertAlmostEqual(lv[3], 1.01)
         self.assertEqual(rvb.quantile([1.0, 2.0, 3.0, 4.0], 0.5), 2.5)
         self.assertAlmostEqual(rvb.quantile([0.0, 10.0], 0.1), 1.0)
+
+
+class Rates(unittest.TestCase):
+    def test_bill_return(self):
+        # A 3-month bill at a 4% discount costs 0.98989; rolled four times a year it earns about 4.16% a year.
+        self.assertAlmostEqual((1 + housing.bill_return(4.0)) ** 12 - 1, 0.0416, places=4)
+        self.assertEqual(housing.bill_return(0.0), 0.0)
+
+    def test_bond_return(self):
+        # Unchanged yield: a par bond earns about its yield. A 1-point rise: price 0.9226 (worked by hand from the bond formula
+        # with 19.83 half-years left at 2.5%) plus a month of the 4% coupon.
+        self.assertAlmostEqual(housing.bond_return(4.0, 4.0) * 12, 0.04, places=3)
+        self.assertAlmostEqual(housing.bond_return(4.0, 5.0), 0.92257 + 0.04 / 12 - 1, places=4)
+        self.assertGreater(housing.bond_return(4.0, 3.0), 0.08)
+        self.assertAlmostEqual(housing.bond_return(0.0, 0.0), 0.0)
+
+    def test_h15_package(self):
+        text = ("\"Series Description\",\"3-month bill\",\"10-year\",\"10-year TIPS\"\n" "\"Unit:\",\"Percent\",\"Percent\",\"Percent\"\n"
+                "\"Multiplier:\",\"1\",\"1\",\"1\"\n" "\"Currency:\",\"NA\",\"NA\",\"NA\"\n"
+                "\"Unique Identifier:\",\"H15/H15/RIFSGFSM03_N.M\",\"H15/H15/RIFLGFCY10_N.M\",\"H15/H15/RIFLGFCY10_XII_N.M\"\n"
+                "\"Time Period\",\"RIFSGFSM03_N.M\",\"RIFLGFCY10_N.M\",\"RIFLGFCY10_XII_N.M\"\n"
+                "2026-10,4.0,5.0,ND\n2026-11,4.1,5.1,2.9\n")
+        import tempfile
+        with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False) as f:
+            f.write(text)
+        h = housing.h15(f.name)
+        Path(f.name).unlink()
+        self.assertEqual(h[housing.TEN], {"2026-10": 5.0, "2026-11": 5.1})
+        self.assertEqual(h[housing.TEN_REAL], {"2026-11": 2.9})
+        t = housing.today(h)
+        self.assertEqual((t["mortgage_date"], t["inflation"]), ("2026-11", 2.2))
+        self.assertAlmostEqual(t["mortgage_rate"], 5.1 + housing.MORTGAGE_SPREAD)
+
+    def test_steady_series(self):
+        # The steady choice earns exactly `real` a year above CPI-U, whatever CPI-U does.
+        months = 30
+        housing_data = dict(invest=dict(first="2000-01", bills=[0.01] * months, bonds=[0.02] * months),
+                            mortgage=dict(first="1999-12", rate=[6.0] * (months + 1)), rents=dict(first="1999-12", change={"x": [0] * months}),
+                            last="2002-01")
+        frontier = dict(categories_first_change="2000-01", categories=dict(everything=dict(change=[0.01, 0.0, -0.005] * 10)))
+        place = dict(first="1999-12", home=[0] * 10, rent_key="x")
+        s = rvb.series(housing_data, frontier, place, rvb.STEADY, 0.05)
+        for k, r in enumerate(s["ret"]):
+            self.assertAlmostEqual((1 + r) / (s["cpi"][k + 1] / s["cpi"][k]), 1.05 ** (1 / 12))
+        self.assertEqual(rvb.series(housing_data, frontier, place, "10-year Treasuries")["ret"][0], 0.02)
 
 
 if __name__ == "__main__":

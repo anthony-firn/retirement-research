@@ -69,7 +69,7 @@ their own constraints. The public research library explains the later income-pri
 ## Layout
 ```
 lab/        scripts + data; run everything from inside lab/
-  hist_long.json      master cache of raw testfol.io daily histories (committed)
+  hist_long.json      local cache of raw testfol.io daily histories (gitignored; build it with the fetch scripts)
   make_data.sh        rebuilds every derived dataset from hist_long.json
   sim_catalog.csv     testfol.io SIM ticker catalog (coverage, source)
 printer/    money printers: simulator, searches, operator, Printer Atlas, local app (app/, run ./forge)
@@ -84,6 +84,11 @@ cd lab
 ./make_data.sh                  # build derived datasets (gitignored)
 python3 final_beat.py           # re-verify candidates on testfol.io
 ```
+
+## testfol.io data stays local
+testfol.io's Terms of Service allow its data and outputs for personal research only and forbid redistributing them, so its
+histories and raw backtest responses (`lab/hist_long.json`, `results/testfol_mp21.json`) are gitignored and are not
+published by this repository or the website. See [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## testfol.io API notes
 - `POST https://testfol.io/api/backtest` — see `lab/run.py` for the payload. No auth.

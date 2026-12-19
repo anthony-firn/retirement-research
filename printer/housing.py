@@ -13,8 +13,14 @@ Places: the US, the 50 states and DC, and FHFA's 410 metro areas (the 11 largest
     ratio of rent paid by households that moved in since 2021 to all renters' rent, B25113, since long-time tenants pay
     less, times the contract-to-gross ratio, B25058 / B25064, so utilities are left out on both sides); property tax rate =
     median tax / median value for owners with a mortgage (B25103 / B25097).
-Plus the Freddie Mac 30-year fixed mortgage rate (monthly mean of the weekly survey) and the 10-year breakeven inflation rate.
-All sources are US government works except Freddie Mac's survey, which is used with attribution.
+Plus interest rates from the Federal Reserve Board's H.15 release (monthly averages; Treasury yields are US government data):
+  * the renter's investments: 3-month Treasury bills (secondary market), and a 10-year Treasury bond modeled from the
+    10-year constant-maturity yield (a par bond bought each month and repriced a month later; not a traded fund);
+  * mortgage rates: the 10-year constant-maturity yield plus MORTGAGE_SPREAD points, a labelled model of a 30-year fixed
+    rate. No mortgage-rate survey is used: the one the planner used before (Freddie Mac's PMMS) may not be republished
+    without Freddie Mac's written permission;
+  * expected inflation: the 10-year breakeven, the 10-year nominal yield less the 10-year inflation-indexed (TIPS) yield.
+All sources are US government data (FHFA, BLS, Census, the Federal Reserve Board's H.15 Treasury yields).
 """
 import argparse
 import csv
@@ -63,6 +69,16 @@ FIPS = dict(zip(
     "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI "
     "SC SD TN TX UT VT VA WA WV WI WY".split()))
 FIRST_RENT = "1974-12"
+# H.15 monthly averages, every month (the Board's preformatted "Monthly Averages" package with no observation limit).
+H15 = ("https://www.federalreserve.gov/datadownload/Output.aspx?rel=H15&series=d7e27b7b09a3a7feae95b9c61781fcd8"
+       "&lastobs=&from=&to=&filetype=csv&label=include&layout=seriescolumn&type=package")
+BILL, TEN, TEN_REAL = "RIFSGFSM03_N.M", "RIFLGFCY10_N.M", "RIFLGFCY10_XII_N.M"
+FIRST_RATE = "1955-01"            # rate histories start here (CPI-U changes start 1955-02; home prices 1975)
+# Mortgage rate model: 10-year Treasury yield + MORTGAGE_SPREAD points. 1.7 is the mean gap (1.71; median 1.68; range 0.45 to
+# 3.10) between the contract rate on conventional fixed-rate mortgages in FHFA's Monthly Interest Rate Survey (Table 20, all
+# homes, monthly, Jan 1986 to Apr 2019 when the survey ended: https://www.fhfa.gov/sites/default/files/Table20-2019-by-Month.xls;
+# FHFA data, public domain) and the H.15 10-year constant-maturity yield for the same 400 months.
+MORTGAGE_SPREAD = 1.7
 # Where assessments are capped, today's owners pay less than a new buyer will, so the median tax understates a purchase.
 # California: 1% of the purchase price (Proposition 13) plus typical voter-approved levies; its assessed value then grows
 # by at most 2% a year, which the planner applies by default there.
@@ -101,8 +117,13 @@ def fetch(refresh=False):
             w = csv.writer(f)
             w.writerow(["geo", *ACS_FIELDS])
             w.writerows([geo, *(r.get(k, "") for k in ACS_FIELDS)] for geo, r in sorted(rows.items()))
-    fred = [RENT_US, *REGION_RENT.values(), "MORTGAGE30US", "T10YIE",
-            *sorted({s for chain in METRO_RENT.values() for s in chain if s.startswith("CUURA")})]
+    if not fresh(CACHE / "h15_monthly.csv"):
+        body = pi._get(H15)
+        if not body.startswith(b'"Series Description"'):
+            raise OSError("the Federal Reserve did not return the H.15 monthly package")
+        (CACHE / "h15_monthly.csv").write_bytes(body)
+        print("fetched H.15 monthly averages")
+    fred = [RENT_US, *REGION_RENT.values(), *sorted({s for chain in METRO_RENT.values() for s in chain if s.startswith("CUURA")})]
     for s in fred:
         if not fresh(CACHE / f"{s}.csv"):
             _save_fred(s, CACHE / f"{s}.csv")
@@ -149,13 +170,50 @@ def hpi_monthly(quarters):
     return months[0], np.array([filled[m] for m in months])
 
 
-def mortgage_rates():
-    weekly = {}
-    with open(CACHE / "MORTGAGE30US.csv", newline="") as f:
-        for r in list(csv.reader(f))[1:]:
-            if len(r) == 2 and r[1] not in ("", "."):
-                weekly.setdefault(r[0][:7], []).append(float(r[1]))
-    return {m: sum(v) / len(v) for m, v in sorted(weekly.items())}
+def h15(path=None):
+    """{series id: {YYYY-MM: percent}} from the H.15 monthly package (rows 0-4 describe the columns; row 5 is the header)."""
+    with open(path or CACHE / "h15_monthly.csv", newline="") as f:
+        rows = list(csv.reader(f))
+    ids = rows[5]
+    out = {i: {} for i in ids[1:]}
+    for r in rows[6:]:
+        for i, v in zip(ids[1:], r[1:]):
+            if v not in ("", "ND", "NC", "NA"):
+                out[i][r[0][:7]] = float(v)
+    return out
+
+
+def bill_return(discount):
+    """One month's return on 3-month Treasury bills bought at a discount rate (percent, 360-day basis) and rolled."""
+    price = 1 - discount / 100 * 91 / 360
+    return (1 / price) ** (365 / 12 / 91) - 1
+
+
+def bond_return(y0, y1, years=10):
+    """One month's total return of a `years`-year par bond (semiannual coupons) bought at yield y0 and priced a month later
+    at y1 (percent) with `years` - 1/12 left, plus a month of coupon. A standard approximation from yields, not a fund."""
+    c, y, n = y0 / 200, y1 / 200, 2 * (years - 1 / 12)
+    price = c * n + 1 if y == 0 else c * (1 - (1 + y) ** -n) / y + (1 + y) ** -n
+    return price + y0 / 1200 - 1
+
+
+def rate_months(h):
+    ten = h[TEN]
+    return pi.month_list(FIRST_RATE, max(m for m in ten if m in h[BILL]))
+
+
+def mortgage_rates(h):
+    """Modeled 30-year fixed rate (percent) for each month: the 10-year Treasury yield plus MORTGAGE_SPREAD."""
+    return {m: h[TEN][m] + MORTGAGE_SPREAD for m in rate_months(h)}
+
+
+def invest_returns(h):
+    """Returns earned during each month (end of the month before to end of this one) on T-bills and the modeled 10-year
+    Treasury, from the previous month's average yields: first month and two lists."""
+    months = rate_months(h)
+    bills = [bill_return(h[BILL][p]) for p in months[:-1]]
+    bonds = [bond_return(h[TEN][p], h[TEN][m]) for p, m in zip(months, months[1:])]
+    return months[1], bills, bonds
 
 
 def _acs():
@@ -256,12 +314,11 @@ def places():
     return out, rents
 
 
-def today():
-    def latest(series):
-        with open(CACHE / f"{series}.csv", newline="") as f:
-            return [r for r in csv.reader(f) if len(r) == 2 and r[1] not in ("", ".")][-1]
-    (rate_date, rate), (be_date, be) = latest("MORTGAGE30US"), latest("T10YIE")
-    return dict(mortgage_rate=float(rate), mortgage_date=rate_date, inflation=float(be), inflation_date=be_date)
+def today(h):
+    """Starting values: the latest month's modeled mortgage rate and 10-year breakeven inflation (percent)."""
+    m = max(set(h[TEN]) & set(h[TEN_REAL]))
+    return dict(mortgage_rate=round(h[TEN][m] + MORTGAGE_SPREAD, 2), treasury10=h[TEN][m], mortgage_spread=MORTGAGE_SPREAD,
+                mortgage_date=m, inflation=round(h[TEN][m] - h[TEN_REAL][m], 2), inflation_date=m)
 
 
 # ---------------------------------------------------------------- export for the site
@@ -272,7 +329,9 @@ def _bp(levels):
 
 def export(path):
     ps, rents = places()
-    rates = mortgage_rates()
+    h = h15()
+    rates = mortgage_rates(h)
+    invest_first, bills, bonds = invest_returns(h)
     data = dict(
         built=dt.date.today().isoformat(),
         notes=[
@@ -283,12 +342,19 @@ def export(path):
             "indexes. Rent is the median for a 3-bedroom home, scaled to what households that moved in since 2021 pay, without "
             "utilities; property tax is the median tax over the median "
             "value for owners with a mortgage.",
-            "Mortgage rates: Freddie Mac Primary Mortgage Market Survey, 30-year fixed (monthly mean). Expected inflation: "
-            "10-year breakeven (Federal Reserve Bank of St. Louis). Changes are in hundredths of a percent: home prices per "
-            "quarter (each quarter's change is spread evenly over its months), rents per month.",
+            "Interest rates: Board of Governors of the Federal Reserve System, H.15 Selected Interest Rates (monthly averages of "
+            "US Treasury yields; source: U.S. Treasury). Mortgage rates are a model, not a survey: the 10-year constant-maturity "
+            f"yield plus {MORTGAGE_SPREAD} points, the average gap to FHFA's Monthly Interest Rate Survey fixed-rate contract rate "
+            "in 1986-2019. This product uses FHFA data but is neither endorsed nor certified by FHFA. The renter's investments: 3-month "
+            "Treasury bills rolled each month, and a 10-year par Treasury bond priced from the 10-year yield each month (an "
+            "approximation, not a fund). Expected inflation: the 10-year yield less the 10-year inflation-indexed yield.",
+            "Changes are in hundredths of a percent: home prices per quarter (each quarter's change is spread evenly over its "
+            "months), rents per month. Investment returns are per month, earned during the month named.",
         ],
-        today=today(),
-        mortgage=dict(first=min(rates), rate=[round(v, 2) for _, v in sorted(rates.items())]),
+        today=today(h),
+        mortgage=dict(first=min(rates), rate=[round(v, 2) for _, v in sorted(rates.items())],
+                      model=f"10-year Treasury constant-maturity yield + {MORTGAGE_SPREAD} points"),
+        invest=dict(first=invest_first, bills=[round(x, 6) for x in bills], bonds=[round(x, 6) for x in bonds]),
         places=[dict(
             id=p["id"], name=p["name"], kind=p["kind"], state=p["state"], pop=p["pop"],
             price=int(round(p["price_now"], -3)), rent=int(round(p["rent_now"], -1)), tax=round(p["tax_rate"], 4),
