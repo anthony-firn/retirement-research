@@ -1,4 +1,5 @@
 # Money Printer app as an always-on user service on this computer (http://127.0.0.1:8777, localhost only).
+# Adjust WorkingDirectory and ExecStart to your checkout and its virtual environment.
 # Install:  cp deploy/money-printer.service ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now money-printer
 # Stop:     systemctl --user disable --now money-printer      Logs: journalctl --user -u money-printer -f
 [Unit]
@@ -6,8 +7,8 @@ Description=Money Printer app (local, 127.0.0.1:8777)
 After=default.target
 
 [Service]
-WorkingDirectory=/home/anthony/Dev/Investment
-ExecStart=/home/anthony/miniconda3/bin/python3 printer/app/server.py --port 8777
+WorkingDirectory=/opt/retirement-research
+ExecStart=/opt/retirement-research/.venv/bin/python3 printer/app/server.py --port 8777
 Restart=on-failure
 RestartSec=5
 Nice=5
