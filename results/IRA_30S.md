@@ -1,4 +1,4 @@
-# Best IRA portfolio for our 30s (2026-10-18)
+# Best IRA portfolio for a couple in their 30s (2026-10-18)
 
 The couple is 30 with ~$8k in IRAs, adding $15k/yr ($7,500 each), retiring at 65. Inside an IRA there is no tax drag.
 `printer/accumulate.py`: GPU search on reshuffled 1972–2026 histories. Contributions go to underweight funds first.
