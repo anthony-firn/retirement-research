@@ -69,7 +69,9 @@ FIPS = dict(zip(
     "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI "
     "SC SD TN TX UT VT VA WA WV WI WY".split()))
 FIRST_RENT = "1974-12"
-# H.15 monthly averages, every month (the Board's preformatted "Monthly Averages" package with no observation limit).
+# H.15 monthly averages, every month (the Board's preformatted "Monthly Averages" package with no observation limit). The Board
+# plans to drop preformatted packages on 2027-03-31 and the Data Download Program pages on 2027-07-01; before then, switch to
+# its all-H.15 XML file (Output.aspx?rel=H15&filetype=zip) or to treasury.gov's yield-curve and bill-rate CSVs (1990 and 2002 on).
 H15 = ("https://www.federalreserve.gov/datadownload/Output.aspx?rel=H15&series=d7e27b7b09a3a7feae95b9c61781fcd8"
        "&lastobs=&from=&to=&filetype=csv&label=include&layout=seriescolumn&type=package")
 BILL, TEN, TEN_REAL = "RIFSGFSM03_N.M", "RIFLGFCY10_N.M", "RIFLGFCY10_XII_N.M"
