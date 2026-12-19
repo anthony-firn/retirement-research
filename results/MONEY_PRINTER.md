@@ -83,7 +83,7 @@ and T-bills moving together). It is rated on three things only:
 | Harsher reshuffle (3-month blocks) | $710 | $483 | $475 | 91% | 14% | 0.1% |
 | Trend funds earn 2%/yr less | $624 | $392 | $408 | 86% | 20% | 0.1% |
 | Trend funds earn 4%/yr less | $539 | $319 | $367 | 74% | 33% | 1.1% |
-| Middle tax bracket instead of hers | $543 | $353 | $408 | 78% | 34% | 0.2% |
+| Middle tax bracket instead of the retiree's | $543 | $353 | $408 | 78% | 34% | 0.2% |
 | Actual 40-year windows (1972–86 starts) | $906 | $805 | $658 | 100% | 0% | 0% |
 
 The printer degrades gradually rather than breaking. Even if trend-following earns 4% a year less than its history,
