@@ -17,7 +17,7 @@ v2 search  N=300000  guarantee=False  walk-forward=False  select on ['1988-1997'
  25% | static M25     worst-dec 11.63 full 16.53/24.9 OOS 14.03/24.8 || strategy worst-dec 12.30 (nbhd med 12.30,  91% feas) full 16.39/24.9 OOS 14.00/23.8 sw/yr  0.8  (401s)
  30% | static M30     worst-dec 12.34 full 17.43/30.0 OOS 15.04/29.8 || strategy worst-dec 14.20 (nbhd med 13.95,  65% feas) full 18.61/28.9 OOS 17.07/28.2 sw/yr  1.6  (428s)
  40% | static M35     worst-dec 12.85 full 18.31/35.0 OOS 15.85/33.2 || strategy worst-dec 17.21 (nbhd med 15.98,  59% feas) full 20.31/39.8 OOS 19.51/31.3 sw/yr  4.2  (455s)
-done 455s -> /home/anthony/Dev/Investment/strategy/v2_free.json
+done 455s -> strategy/v2_free.json
 
 ######## ADAPTIVE WALK-FORWARD
 v2 search  N=300000  guarantee=False  walk-forward=True  select on ['1988-1997', '1998-2007']
@@ -38,4 +38,4 @@ v2 search  N=300000  guarantee=False  walk-forward=True  select on ['1988-1997',
  25% | static M25     worst-dec 17.39 full 16.53/24.9 OOS 14.03/24.8 || strategy worst-dec 18.08 (nbhd med 18.08,  92% feas) full 15.17/25.8 OOS 12.55/24.8 sw/yr  0.0  (339s)
  30% | static M30     worst-dec 18.08 full 17.43/30.0 OOS 15.04/29.8 || strategy worst-dec 18.67 (nbhd med 18.67,  76% feas) full 17.49/30.0 OOS 14.99/31.5 sw/yr  0.1  (362s)
  40% | static M35     worst-dec 18.76 full 18.31/35.0 OOS 15.85/33.2 || strategy worst-dec 22.46 (nbhd med 21.59,  75% feas) full 18.42/39.6 OOS 14.73/39.2 sw/yr  7.7  (385s)
-done 385s -> /home/anthony/Dev/Investment/strategy/v2_free_wf.json
+done 385s -> strategy/v2_free_wf.json

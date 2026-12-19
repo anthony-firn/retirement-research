@@ -669,8 +669,8 @@
     },
     {
       "path": "results/ch12_blend.log",
-      "bytes": 1706,
-      "sha256": "97f2a0ae0b36b04a7fba6957d327f793f2acf3be51db5b65b1397d72dbf7802a",
+      "bytes": 1610,
+      "sha256": "01a1615d1be4c27389364dda92ed86d60795d6d4d8ee1bc49e9e544167ddc023",
       "review": "legacy-record; publication review required"
     },
     {
@@ -867,8 +867,8 @@
     },
     {
       "path": "results/frontier_floor.log",
-      "bytes": 436,
-      "sha256": "f0bd3c0059d17f52a795c2b4e3da5ead3abfa3955eaba28af6efcc93f69652a8",
+      "bytes": 407,
+      "sha256": "6270f303d7868ca08d042b55f9542e670ad11888226f8d84ee2afdd96b3ce137",
       "review": "legacy-record; publication review required"
     },
     {
@@ -1929,20 +1929,20 @@
     },
     {
       "path": "results/simple_safe.log",
-      "bytes": 802,
-      "sha256": "d41f60b5775b54e08f4e45ed3dc52b1d4b9cc635cb0fe38863e198e6396b37b4",
+      "bytes": 773,
+      "sha256": "009c13f96d4cf93d72ff650ebad5f9f82f62bcd89faa00424ae9425882509d18",
       "review": "legacy-record; publication review required"
     },
     {
       "path": "results/strategy_search_v2.log",
-      "bytes": 3755,
-      "sha256": "5b50e716bd2ec35101b5af984b222f6547f5d61a63bb8dfb9d37ab8bc7fc5e9b",
+      "bytes": 3697,
+      "sha256": "eb31be348600acdf1106e1d6287a2e772c9673c2fc9d0b20457f79b98dd06662",
       "review": "legacy-record; publication review required"
     },
     {
       "path": "results/strategy_search_v2_adaptive.log",
-      "bytes": 4099,
-      "sha256": "9a188537e6d67eb12750519fa541e703020ab35dc2374f96671b621e21be8fa6",
+      "bytes": 4041,
+      "sha256": "4e302d93cb91dde31299bf7c84dfaf416c28d47f264ffb0b04db627c41d6d1ec",
       "review": "legacy-record; publication review required"
     },
     {
@@ -1965,8 +1965,8 @@
     },
     {
       "path": "results/sweet_search.log",
-      "bytes": 3850,
-      "sha256": "d5c9f0946e90d162e1952c577b8508ccfc961c055a0d08303225371c134cc52a",
+      "bytes": 3821,
+      "sha256": "4e504bfe550585940ac5b85be8469a76acafdc6ba39b3916968e400ca6592d8f",
       "review": "legacy-record; publication review required"
     },
     {
