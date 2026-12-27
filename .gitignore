@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+
+# downloads (lab/cpi/, lab/housing/) and local research caches: never committed
+lab/
+
+# withdrawn research outputs (see README.md): nothing here is tracked
+results/
+strategy/
+
+# personal inputs and outputs: never committed
+private/
